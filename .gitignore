@@ -1,0 +1,17 @@
+# Local editor settings and credentials
+.vscode/
+.env
+.env.*
+*.pgpass
+pgpass.conf
+
+# Local data exports and backups
+*.csv
+*.parquet
+*.dump
+*.backup
+*.log
+
+.vscode/
+.env
+.env.*
