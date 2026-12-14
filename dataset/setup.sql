@@ -1,7 +1,7 @@
 -- Daily SQL Practice: synthetic Philippine retail banking data.
--- PostgreSQL 12+; run the entire file ONCE in the finance_practice database.
--- No existing data is dropped. If the schema already exists, this script fails.
--- All 4 tables are populated in one transaction (1,000,000 rows each).
+-- PostgreSQL 12+; run with psql in the finance_practice database.
+-- Default: fail if the schema exists. Pass -v reset_dataset=on to replace it.
+-- All 4 tables are populated in one transaction (50,000 rows each).
 BEGIN;
 
 DO $$
@@ -10,6 +10,13 @@ BEGIN
         RAISE EXCEPTION 'Connect to finance_practice before running setup.sql';
     END IF;
 END $$;
+
+\if :{?reset_dataset}
+    \if :reset_dataset
+        DROP TABLE IF EXISTS finance.transactions, finance.loans, finance.accounts, finance.customers;
+        DROP SCHEMA IF EXISTS finance;
+    \endif
+\endif
 
 CREATE SCHEMA finance;
 SELECT setseed(0.42);
@@ -59,7 +66,7 @@ WITH draws AS MATERIALIZED (
     SELECT i, random() AS age_r, random() AS region_r,
            random() AS employment_r, random() AS income_r,
            random() AS missing_r, random() AS joined_r
-    FROM generate_series(1, 1000000) AS g(i)
+    FROM generate_series(1, 50000) AS g(i)
 ), attributes AS (
     SELECT *, CASE WHEN employment_r < 0.55 THEN 'employed'
                    WHEN employment_r < 0.75 THEN 'self_employed'
@@ -89,16 +96,16 @@ SELECT i, 'Customer ' || lpad(i::text, 7, '0'),
        DATE '2015-01-01' + floor(joined_r * (DATE '2020-01-01' - DATE '2015-01-01'))::int
 FROM attributes;
 
--- 700,000 customers have at least one account; 300,000 have none.
--- Additional accounts are assigned to the first 700,000 customers.
+-- 35,000 customers have at least one account; 15,000 have none.
+-- Additional accounts are assigned to the first 35,000 customers.
 WITH draws AS MATERIALIZED (
     SELECT i, random() AS customer_r, random() AS type_r,
            random() AS opened_r, random() AS status_r
-    FROM generate_series(1, 1000000) AS g(i)
+    FROM generate_series(1, 50000) AS g(i)
 )
 INSERT INTO finance.accounts (account_id, customer_id, account_type, opened_date, status)
 SELECT i,
-       CASE WHEN i <= 700000 THEN i ELSE 1 + floor(customer_r * 700000)::int END,
+       CASE WHEN i <= 35000 THEN i ELSE 1 + floor(customer_r * 35000)::int END,
        CASE WHEN type_r < 0.65 THEN 'savings'
             WHEN type_r < 0.85 THEN 'checking'
             ELSE 'time_deposit' END,
@@ -115,7 +122,7 @@ WITH draws AS MATERIALIZED (
     SELECT i, random() AS skew_r, random() AS account_r,
            random() AS date_r, random() AS type_r,
            random() AS amount_r, random() AS channel_r, random() AS status_r
-    FROM generate_series(1, 1000000) AS g(i)
+    FROM generate_series(1, 50000) AS g(i)
 ), attributes AS (
     SELECT *, CASE WHEN type_r < 0.25 THEN 'deposit'
                    WHEN type_r < 0.43 THEN 'withdrawal'
@@ -129,7 +136,7 @@ WITH draws AS MATERIALIZED (
 INSERT INTO finance.transactions
     (transaction_id, account_id, transaction_date, transaction_type, amount, channel, status)
 SELECT i,
-       1 + floor(account_r * CASE WHEN skew_r < 0.80 THEN 100000 ELSE 1000000 END)::int,
+       1 + floor(account_r * CASE WHEN skew_r < 0.80 THEN 5000 ELSE 50000 END)::int,
        TIMESTAMP '2023-01-01 00:00:00'
            + floor(date_r * extract(epoch FROM (TIMESTAMP '2026-01-01' - TIMESTAMP '2023-01-01'))) * INTERVAL '1 second',
        txn_type,
@@ -155,7 +162,7 @@ WITH draws AS MATERIALIZED (
     SELECT i, random() AS customer_r, random() AS type_r,
            random() AS date_r, random() AS term_r, random() AS principal_r,
            random() AS rate_r, random() AS status_r, random() AS remaining_r
-    FROM generate_series(1, 1000000) AS g(i)
+    FROM generate_series(1, 50000) AS g(i)
 ), attributes AS (
     SELECT *, CASE WHEN type_r < 0.50 THEN 'personal'
                    WHEN type_r < 0.72 THEN 'auto'
@@ -178,7 +185,7 @@ WITH draws AS MATERIALIZED (
 INSERT INTO finance.loans
     (loan_id, customer_id, loan_type, origination_date, term_months, principal,
      annual_interest_rate, outstanding_principal, status)
-SELECT i, 1 + floor(customer_r * 850000)::int, kind,
+SELECT i, 1 + floor(customer_r * 42500)::int, kind,
        DATE '2021-01-01' + floor(date_r * (DATE '2026-01-01' - DATE '2021-01-01'))::int,
        CASE kind WHEN 'home' THEN 60 + 12 * floor(term_r * 16)::int
                  WHEN 'auto' THEN 12 + 12 * floor(term_r * 5)::int
@@ -200,7 +207,7 @@ ANALYZE finance.accounts;
 ANALYZE finance.transactions;
 ANALYZE finance.loans;
 
--- Expected: exactly 1,000,000 rows for each table.
+-- Expected: exactly 50,000 rows for each table.
 SELECT 'customers' AS table_name, count(*) AS row_count FROM finance.customers
 UNION ALL SELECT 'accounts', count(*) FROM finance.accounts
 UNION ALL SELECT 'transactions', count(*) FROM finance.transactions

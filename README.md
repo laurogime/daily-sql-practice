@@ -6,7 +6,7 @@ A simple daily PostgreSQL practice journal using synthetic financial data. The g
 
 1. Create a new PostgreSQL database named `finance_practice` (separate from other projects).
 2. Connect to that database in VS Code or psql. Run the entire `dataset/setup.sql` file once, using PostgreSQL 12 or newer. The script creates a new `finance` schema, inserts four million rows and reports the table counts. It does not drop any objects. Do not run it again against an existing `finance` schema.
-3. Confirm each of the four tables has 1,000,000 rows. Keep the database on your computer; GitHub only needs the SQL files.
+3. Confirm each of the four tables has 50,000 rows. Keep the database on your computer; GitHub only needs the SQL files.
 
 For psql users, from the repository root (adjust the role/port if your local installation differs):
 
@@ -23,10 +23,10 @@ All amounts are Philippine pesos (PHP). All data is fictional. Snapshot date: 20
 
 | Table | Grain | Rows |
 |---|---|---:|
-| `finance.customers` | One row per customer | 1,000,000 |
-| `finance.accounts` | One row per account | 1,000,000 |
-| `finance.transactions` | One row per transaction | 1,000,000 |
-| `finance.loans` | One row per loan | 1,000,000 |
+| `finance.customers` | One row per customer | 50,000 |
+| `finance.accounts` | One row per account | 50,000 |
+| `finance.transactions` | One row per transaction | 50,000 |
+| `finance.loans` | One row per loan | 50,000 |
 
 Relationships: customers → accounts → transactions; customers → loans. Each relationship is one-to-many; some parents have no children. Many transactions are concentrated in a subset of accounts. Customer income can be NULL (unknown), or zero (known zero). Account and loan status are snapshot attributes, not a status history. Transaction amount is signed; only `completed` transactions represent settled movement. Transfers are not modeled as paired ledger entries, so this is not a double-entry accounting system. Loan outstanding principal is a synthetic snapshot, not calculated from repayment history. Annual interest rate is in percent (8.50 = 8.5%). No currency conversion is needed.
 
